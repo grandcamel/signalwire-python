@@ -364,7 +364,7 @@ class DocumentProcessor:
 
     def _extract_powerpoint(self, file_path: str) -> Any:
         """Extract text from PowerPoint files"""
-        if not Presentation:
+        if Presentation is None:
             return json.dumps(
                 {"error": "python-pptx not available for PowerPoint processing"}
             )

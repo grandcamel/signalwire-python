@@ -80,6 +80,11 @@ class AgentServer:
         async def add_security_headers(
             request: Request, call_next: Callable[[Request], Awaitable[Response]]
         ) -> Response:
+            """Attach the standard hardening headers to every response.
+
+            Applied here rather than per-agent so a newly registered agent
+            cannot ship without them.
+            """
             response = await call_next(request)
             response.headers["X-Content-Type-Options"] = "nosniff"
             response.headers["X-Frame-Options"] = "DENY"
@@ -647,6 +652,11 @@ class AgentServer:
 
         @self.app.get("/health")
         def health_check() -> dict[str, Any]:
+            """Liveness probe: the process is up, plus what it is serving.
+
+            Returns the agent count and their routes, so a failed deploy that
+            registered nothing is visible from the probe itself.
+            """
             return {
                 "status": "ok",
                 "agents": len(self.agents),
@@ -655,6 +665,7 @@ class AgentServer:
 
         @self.app.get("/ready")
         def readiness_check() -> dict[str, Any]:
+            """Readiness probe: the server is prepared to take traffic."""
             return {"status": "ready", "agents": len(self.agents)}
 
     def _run_server(self, host: str | None = None, port: int | None = None) -> None:

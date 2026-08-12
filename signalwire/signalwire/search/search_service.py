@@ -528,9 +528,10 @@ class SearchService:
                             )
                             try:
                                 model = SentenceTransformer(model_name)
-                                model.model_name = (
-                                    model_name  # Store for cache comparison
-                                )
+                                # Store for cache comparison; torch's
+                                # Module.__setattr__ is typed Tensor|Module, so a
+                                # plain str is a stub gap, not a real error.
+                                model.model_name = model_name  # type: ignore[assignment]
                                 self.models[model_name] = model
                             except Exception as e:
                                 logger.error(f"Failed to load model {model_name}: {e}")
@@ -552,7 +553,7 @@ class SearchService:
         else:
             # SQLite backend - original behavior
             # Load model (shared across all indexes)
-            if self.indexes and SentenceTransformer:
+            if self.indexes and SentenceTransformer is not None:
                 # Get model name from first index
                 sample_index = next(iter(self.indexes.values()))
                 model_name = self._get_model_name(sample_index)

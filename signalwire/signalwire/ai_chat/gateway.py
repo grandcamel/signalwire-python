@@ -223,6 +223,11 @@ class ChatGateway:
         return self.conversation_timeout or SERVICE_DEFAULT_CONVERSATION_TIMEOUT
 
     async def close(self) -> None:
+        """Release the upstream HTTP session, if this gateway owns it.
+
+        A client passed in via `client=` belongs to the caller and is left
+        open; only a client the gateway built for itself is closed here.
+        """
         if self._owns_client:
             await self._client.close()
 
@@ -288,6 +293,17 @@ class ChatGateway:
         raise GatewayRejection(403, "origin not allowed")
 
     def check_key(self, presented: str | None) -> None:
+        """Verify the publishable key the browser sent.
+
+        Compared with `hmac.compare_digest` rather than `==` so the check does
+        not leak the key a character at a time through timing.
+
+        Args:
+            presented: Key from the request, or None when the header is absent.
+
+        Raises:
+            GatewayRejection: 401 if the key is missing or does not match.
+        """
         if not presented or not hmac.compare_digest(presented, self.key):
             raise GatewayRejection(401, "bad key")
 
@@ -454,6 +470,12 @@ class ChatGateway:
 
         @router.options("/")
         async def preflight(request: Request) -> Response:
+            """Answer the CORS preflight for a listed origin.
+
+            Returns 204 with the allow headers when the origin passes, and a
+            bare 204 with no CORS headers when it does not — a browser then
+            refuses the real request without this ever seeing it.
+            """
             origin = request.headers.get("origin")
             headers = _cors(origin)
             if headers:
@@ -464,6 +486,13 @@ class ChatGateway:
 
         @router.post("/")
         async def proxy(request: Request) -> Response:
+            """The one route a browser calls: check, rewrite, forward, stream.
+
+            Verifies origin and key, replaces whatever the body claimed with
+            this gateway's own config_url and conversation id, forwards to the
+            chat service, and streams the reply back untouched. A newly minted
+            handle rides back on the `X-Chat-Handle` response header.
+            """
             origin = request.headers.get("origin")
             auth = request.headers.get("authorization", "")
             key = auth[7:] if auth.lower().startswith("bearer ") else None
@@ -522,6 +551,13 @@ class ChatGateway:
                 headers["X-Chat-Handle"] = minted
 
             async def stream() -> Any:
+                """Relay upstream bytes as they arrive, without decoding them.
+
+                The service pads a slow turn with whitespace so intermediaries
+                do not sever the connection. Awaiting the whole body here would
+                swallow that padding and recreate, inside the caller's own
+                stack, the very timeout the padding exists to survive.
+                """
                 async with self._client.raw_post(method, params) as resp:
                     async for chunk in resp.content.iter_any():
                         yield chunk

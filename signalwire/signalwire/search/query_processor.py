@@ -291,8 +291,10 @@ def _get_cached_model(model_name: str | None = None) -> Any:
 
             logger.info(f"Loading sentence transformer model: {model_name}")
             model = SentenceTransformer(model_name)
-            # Store the model name for identification
-            model.model_name = model_name
+            # Store the model name for identification. torch's Module.__setattr__
+            # is typed for Tensor|Module, so stashing a plain str on the instance
+            # is a third-party-stub gap, not a real type error.
+            model.model_name = model_name  # type: ignore[assignment]
             # Evict oldest entry if cache is full
             if len(_model_cache) >= _MAX_MODEL_CACHE_SIZE:
                 oldest_key = next(iter(_model_cache))
