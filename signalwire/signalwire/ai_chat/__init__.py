@@ -10,6 +10,7 @@ Async client for the SignalWire AI Chat service — see
 :mod:`signalwire.ai_chat.client` for the full protocol notes.
 """
 
+from .gateway import ChatGateway, GatewayRejection
 from .client import (
     AIChatClient,
     AIChatError,
@@ -27,11 +28,13 @@ __all__ = [
     "AIChatClient",
     "AIChatError",
     "AuthenticationError",
+    "ChatGateway",
     "ChatInProgressError",
     "ChatLog",
     "ChatResponse",
     "ConversationInfo",
     "ConversationNotFoundError",
+    "GatewayRejection",
     "RateLimitError",
     "SummaryError",
 ]

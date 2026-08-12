@@ -17,8 +17,8 @@ _Self = TypeVar("_Self", bound="_SwaigActions")
 class ContextSwitchAction(TypedDict, total=False):
     """Open shape: extra server keys permitted; not validated at runtime."""
 
-    consolidate: bool
-    full_reset: bool
+    consolidate: bool | str
+    full_reset: bool | str
     system_pom: dict[str, Any]
     system_prompt: str
     user_pom: dict[str, Any]
@@ -35,14 +35,14 @@ class PlaybackBgAction(TypedDict, total=False):
     """Open shape: extra server keys permitted; not validated at runtime."""
 
     file: str
-    wait: bool
+    wait: bool | str
 
 
 class TransferAction(TypedDict, total=False):
     """Open shape: extra server keys permitted; not validated at runtime."""
 
     dest: str
-    summarize: bool
+    summarize: bool | str
 
 
 class SwaigAction(TypedDict, total=False):
@@ -53,7 +53,7 @@ class SwaigAction(TypedDict, total=False):
 
     SWML: str | dict[str, Any]
     add_dynamic_hints: list[dict[str, Any] | str]
-    back_to_back_functions: bool | Literal["forever"]
+    back_to_back_functions: bool | Literal["forever"] | str
     change_context: str
     change_step: str
     clear_dynamic_hints: bool | str
@@ -78,7 +78,7 @@ class SwaigAction(TypedDict, total=False):
     unset_meta_data: str | list[str]
     user_event: dict[str, Any]
     user_input: str
-    wait_for_user: bool | int | Literal["answer_first"]
+    wait_for_user: bool | int | Literal["answer_first"] | str
 
 
 class SwaigResponse(TypedDict, total=False):
@@ -107,7 +107,9 @@ class _SwaigActions:
         self.action.append({"add_dynamic_hints": value})  # type: ignore[attr-defined]
         return self
 
-    def back_to_back_functions(self: _Self, value: bool | Literal["forever"]) -> _Self:
+    def back_to_back_functions(
+        self: _Self, value: bool | Literal["forever"] | str
+    ) -> _Self:
         """Allow consecutive function calls without a user turn. `true` = `1`, `"forever"` = `2`"""  # actions.c:362
         self.action.append({"back_to_back_functions": value})  # type: ignore[attr-defined]
         return self
@@ -235,7 +237,7 @@ class _SwaigActions:
         return self
 
     def wait_for_user(
-        self: _Self, value: bool | int | Literal["answer_first"]
+        self: _Self, value: bool | int | Literal["answer_first"] | str
     ) -> _Self:
         """`true` = `1`, a number sets a count, `"answer_first"` = `2` (require caller answer)"""  # actions.c:303
         self.action.append({"wait_for_user": value})  # type: ignore[attr-defined]
